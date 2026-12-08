@@ -15,13 +15,7 @@ jobs:
           Invoke-WebRequest -Uri "https://github.com/shadowsocks/shadowsocks-rust/releases/download/v1.19.3/shadowsocks-v1.19.3.x86_64-pc-windows-msvc.zip" -OutFile "ss.zip" -UseBasicParsing
           Expand-Archive -Path "ss.zip" -DestinationPath "C:\ss" -Force
 
-      - name: Download Bore Tunnel
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://github.com/ekzhang/bore/releases/download/v0.5.0/bore-v0.5.0-x86_64-pc-windows-msvc.zip" -OutFile "bore.zip" -UseBasicParsing
-          Expand-Archive -Path "bore.zip" -DestinationPath "C:\bore" -Force
-
-      - name: Start Shadowsocks and Tunnel
+      - name: Start Shadowsocks and Pinggy Tunnel
         shell: pwsh
         run: |
           # 1. Start Shadowsocks on port 8388
@@ -29,7 +23,9 @@ jobs:
           Start-Process -FilePath "C:\ss\ssserver.exe" -ArgumentList "-s 0.0.0.0:8388 -k ZelBot123 -m aes-256-gcm" -WindowStyle Hidden
           Start-Sleep -Seconds 3
           
-          # 2. Start Bore Tunnel to expose port 8388 to the internet
-          Write-Host "Starting Public Tunnel..."
-          Write-Host "LOOK FOR THE PORT NUMBER BELOW IN THE LOGS!"
-          C:\bore\bore.exe local 8388 --to bore.pub
+          # 2. Start Pinggy TCP tunnel for port 8388
+          Write-Host "Starting Pinggy Tunnel..."
+          Write-Host "LOOK FOR THE HOST AND PORT BELOW IN THE LOGS!"
+          
+          # Pinggy requires the 'a.pinggy.io' host for TCP tunnels over SSH
+          ssh -p 443 -R0:localhost:8388 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 a.pinggy.io
