@@ -15,26 +15,17 @@ jobs:
           Invoke-WebRequest -Uri "https://github.com/shadowsocks/shadowsocks-rust/releases/download/v1.19.3/shadowsocks-v1.19.3.x86_64-pc-windows-msvc.zip" -OutFile "ss.zip" -UseBasicParsing
           Expand-Archive -Path "ss.zip" -DestinationPath "C:\ss" -Force
 
-      - name: Start Shadowsocks and Ngrok TCP
+      - name: Start Shadowsocks and Pinggy Tunnel
         shell: pwsh
-        env:
-          NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
         run: |
           # 1. Start Shadowsocks on port 8388
           Write-Host "Starting Shadowsocks Server..."
           Start-Process -FilePath "C:\ss\ssserver.exe" -ArgumentList "-s 0.0.0.0:8388 -k ZelBot123 -m aes-256-gcm" -WindowStyle Hidden
           Start-Sleep -Seconds 3
           
-          # 2. Download and Setup Ngrok
-          $ngrok = Join-Path $env:RUNNER_TEMP "ngrok.exe"
-          Invoke-WebRequest -Uri "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip" -OutFile "$env:RUNNER_TEMP\ngrok.zip" -UseBasicParsing
-          Expand-Archive -Path "$env:RUNNER_TEMP\ngrok.zip" -DestinationPath $env:RUNNER_TEMP -Force
+          # 2. Start Pinggy TCP tunnel
+          Write-Host "Starting Pinggy Tunnel..."
+          Write-Host "WAIT UP TO 90 SECONDS. LOOK FOR 'tcp://' IN THE LOGS BELOW!"
           
-          & $ngrok config add-authtoken $env:NGROK_AUTHTOKEN
-
-          # 3. Start Ngrok in TCP mode (This will print the URL and Port immediately)
-          Write-Host "Starting Ngrok TCP Tunnel..."
-          Write-Host "LOOK FOR 'Forwarding' IN THE LOGS BELOW TO GET YOUR ADDRESS AND PORT!"
-          
-          # The 'tcp' command tells ngrok to tunnel raw TCP traffic (perfect for Shadowsocks)
-          & $ngrok tcp 8388 --log=stdout
+          # The -tt flag forces the terminal to output the URL immediately
+          ssh -tt -p 443 -R0:localhost:8388 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 a.pinggy.io
